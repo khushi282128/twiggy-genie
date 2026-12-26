@@ -1,0 +1,4 @@
+id,status,violations,incomplete,mcp_calls,model_invocations,gemini_requests,input_tokens,output_tokens,latency_seconds,estimated_cost_usd
+1,pass,,,6,3,,6517,81,44.961,
+3,pass,,,1,1,,913,20,16.059,
+4,pass,,,1,2,,6503,53,13.221,
