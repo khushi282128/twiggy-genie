@@ -1,5 +1,8 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
+from fastapi import HTTPException
+
 from test_commerce import auth_headers, seed_commerce_catalog
 
 from app.models import OrderConfirmation
@@ -25,6 +28,41 @@ def call_tool(client, headers, name, arguments=None):
     })
     assert response.status_code == 200
     return response.json()["result"]
+
+
+def test_spa_resolution_rejects_traversal_and_symlink_escape(tmp_path):
+    from app.main import resolve_frontend_file
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("ok", encoding="utf-8")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret", encoding="utf-8")
+
+    assert resolve_frontend_file("index.html", dist) == (dist / "index.html").resolve()
+
+    with pytest.raises(HTTPException) as traversal:
+        resolve_frontend_file("../outside.txt", dist)
+    assert traversal.value.status_code == 404
+
+    link = dist / "escape.txt"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+
+    with pytest.raises(HTTPException) as escape:
+        resolve_frontend_file("escape.txt", dist)
+    assert escape.value.status_code == 404
+
+    symlink_dist = tmp_path / "linked-dist"
+    try:
+        symlink_dist.symlink_to(dist, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlinks unavailable")
+    with pytest.raises(HTTPException) as dist_escape:
+        resolve_frontend_file("index.html", symlink_dist)
+    assert dist_escape.value.status_code == 404
 
 
 def test_mcp_auth_initialize_and_tool_schemas(client, db_session):

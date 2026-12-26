@@ -48,15 +48,48 @@ async def unknown_mcp_path(full_path: str):
 
 
 frontend_dist = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+def resolve_frontend_file(full_path: str, dist: Path) -> Path | None:
+	if dist.is_symlink():
+		raise HTTPException(status_code=404, detail="Invalid frontend build")
+	try:
+		dist_resolved = dist.resolve(strict=True)
+	except (FileNotFoundError, RuntimeError, OSError):
+		raise HTTPException(status_code=404, detail="Frontend build not found")
+
+	if full_path:
+		candidate_path = Path(full_path)
+		if candidate_path.is_absolute() or ".." in candidate_path.parts or "\\" in full_path:
+			raise HTTPException(status_code=404, detail="Invalid frontend path")
+		candidate = (dist_resolved / candidate_path).resolve(strict=False)
+		try:
+			candidate.relative_to(dist_resolved)
+		except ValueError:
+			raise HTTPException(status_code=404, detail="Invalid frontend path")
+		if candidate.is_file():
+			return candidate
+		return None
+
+	index = (dist_resolved / "index.html").resolve(strict=False)
+	try:
+		index.relative_to(dist_resolved)
+	except ValueError:
+		raise HTTPException(status_code=404, detail="Invalid frontend path")
+	return index if index.is_file() else None
+
+
 if frontend_dist.is_dir():
-	app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="frontend-assets")
+	assets_dir = frontend_dist / "assets"
+	if assets_dir.is_dir():
+		app.mount("/assets", StaticFiles(directory=assets_dir, follow_symlink=False), name="frontend-assets")
 
 	@app.get("/{full_path:path}", include_in_schema=False)
 	async def frontend(full_path: str):
-		candidate = frontend_dist / full_path
-		if full_path and candidate.is_file():
+		candidate = resolve_frontend_file(full_path, frontend_dist)
+		if candidate is not None:
 			return FileResponse(candidate)
-		index = frontend_dist / "index.html"
-		if index.is_file():
+		index = resolve_frontend_file("", frontend_dist)
+		if index is not None:
 			return FileResponse(index)
 		raise HTTPException(status_code=404, detail="Frontend build not found")
