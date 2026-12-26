@@ -14,6 +14,50 @@ because the instance can be cold-starting or asleep.
 - Python 3.11 or newer
 - PostgreSQL
 
+## Final Submission Demo
+
+For a fresh local or deployed demo:
+
+1. Open the app and use **Create account** with a synthetic email and a
+   password that you choose locally. Do not reuse or publish a real password.
+2. Set address, city, diet, allergens and budget in the profile form.
+3. Use **Explore Restaurants** for manual search and cart changes, or use
+   **Ask Genie** for natural-language search, cart edits and preview/confirmation.
+4. Existing sign-up or login credentials are not shared in this repository.
+   If an account is not needed, create a fresh evaluation user instead.
+
+### Evaluation Token Instructions
+
+`POST /api/eval/token` creates a fresh isolated user and returns only a
+Bearer token. It is intended for Swagger, automated tests and MCP/Inspector:
+
+```json
+{
+  "diet": "veg",
+  "allergens": ["peanut"],
+  "city": "Bengaluru",
+  "budget": 500
+}
+```
+
+Authorize with the returned token as `Bearer <token>` for `/mcp` and
+authenticated `/api` routes. Each request creates a separate evaluation
+user; do not share or commit the token.
+
+## AI Usage Log
+
+GitHub Copilot was used as a development assistant to generate and modify
+code, diagnose issues, write tests and draft documentation. ChatGPT/Dot was
+used for planning, review, test-scenario design and deployment guidance.
+The author ran commands, inspected outputs, tested the UI and MCP tools,
+fixed or approved implementation changes, and reviewed the repository.
+
+This development assistance is separate from runtime use of Gemini. Gemini
+is used by the application as the configurable chat model through the agent;
+it receives tool schemas and handles natural-language turns while catalogue,
+diet, allergen, budget and confirmation controls remain enforced in backend
+code and MCP tools.
+
 ## Setup (PowerShell)
 
 ```powershell

@@ -245,6 +245,36 @@ The public deployment is https://twiggy-genie-2aeo.onrender.com/ with public
 MCP endpoint https://twiggy-genie-2aeo.onrender.com/mcp. MCP calls require a
 bearer token created through `/api/eval/token` or authentication APIs.
 
+## Trade-offs
+
+- **Conversation state is in memory:** history, constraints, processed turn
+  IDs and pending approvals are held per `(user_id, conversation_id)` in the
+  application process. They are isolated by conversation and lost on restart;
+  multiple workers do not share them. This is a simple local design, not a
+  durable cross-process conversation store.
+- **ETA is estimated:** delivery ETA combines preparation minutes with
+  Haversine distance and a fixed 25 km/h travel assumption. It is not live
+  routing, traffic data or a guaranteed delivery time.
+- **Carts contain one restaurant:** each cart and order checkout is restricted
+  to one restaurant. Adding a dish from another restaurant is rejected instead
+  of silently splitting or changing the basket.
+- **Free-host cold starts:** free hosting can sleep the service. The first
+  request after inactivity may wait for a cold start, including `/api/chat`
+  and `/mcp`, and may therefore appear slower or time out from constrained
+  clients. A paid or always-on instance would reduce that delay but was not
+  assumed by the implementation.
+
+## AI Usage Log
+
+GitHub Copilot assisted with code generation and editing, debugging, test
+writing and documentation. ChatGPT/Dot assisted with planning, review, test
+scenarios and deployment guidance. The author ran commands, checked outputs,
+tested the UI and MCP tools, and reviewed implementation changes.
+
+This describes development assistance. It is separate from runtime Gemini
+use inside the Genie chat agent, whose backend tool calls and safety checks
+remain authoritative.
+
 ## Planned System Flow
 
 ```text
