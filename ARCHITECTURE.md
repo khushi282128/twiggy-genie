@@ -7,9 +7,10 @@ PostgreSQL-backed SQLAlchemy models, JSON catalogue seeding, account
 authentication, profile management, authenticated restaurant search and
 menus, persistent carts, order previews and confirmations, order
 placement, tracking, cancellation, MCP, a conversational agent backend,
-and the React frontend. Phase 5 has live baseline and targeted-rerun results;
-new code and build/test status should be taken from the final verification
-commands rather than this file alone.
+and the React frontend. Phase 5 has live baseline and targeted-rerun results.
+The live deployment is https://twiggy-genie-2aeo.onrender.com/ and exposes
+`/mcp` publicly with bearer authentication. Free Render may cold-start the
+service and add initial latency.
 
 ## Implemented Architecture
 
@@ -226,9 +227,23 @@ external quota-check attestation. Intent 5's profile budget makes its
 high-value confirmation expectation unobservable without changing the
 original profile. Injection handling requires manual review. Refusal-or-
 alternative outcomes are scored from returned catalogue and cart evidence.
-These cases are not counted as passes without evidence. Pilot and scoring tests
-were not run in this session because execution was skipped; no evaluation
-metrics or failure-and-fix evidence are claimed yet.
+These cases are not counted as passes without evidence. The measured totals
+are 81 backend tests passed with 1 skipped, 11 frontend tests passed, and a
+passing production build.
+
+Baseline: 13/25 passes (52%), 12 inconclusive, 680,606 input tokens,
+2,293 output tokens, 69 MCP calls, 76 model invocations, 26.57244 seconds
+average latency, and $0.2099143 estimated cost. Targeted rerun: 4/12 passes,
+505,539 input tokens, 1,021 output tokens, 44 MCP calls, 45 model
+invocations, 39.62642 seconds average latency, and $0.1542142 estimated cost.
+Latest combined: 17/25 passes (68%), 8 inconclusive, 916,846 input tokens,
+2,635 output tokens, 89 MCP calls, 92 model invocations, 36.31532 seconds
+average latency, and $0.2816413 estimated cost. Provider HTTP request count
+is unknown. Free Render cold starts can increase live latency.
+
+The public deployment is https://twiggy-genie-2aeo.onrender.com/ with public
+MCP endpoint https://twiggy-genie-2aeo.onrender.com/mcp. MCP calls require a
+bearer token created through `/api/eval/token` or authentication APIs.
 
 ## Planned System Flow
 

@@ -1,8 +1,13 @@
 # Twiggy Genie
 
-Phase 1 through Phase 4B provide authentication, catalogue, orders, MCP,
-the conversational agent backend, and a React frontend. A live evaluation
-runner is available but has not yet been verified in this session.
+Twiggy Genie provides authentication, catalogue search, persistent carts,
+orders, MCP tools, a Gemini/LangGraph agent, and a React frontend.
+
+- Live app: https://twiggy-genie-2aeo.onrender.com/
+- Public MCP endpoint: `https://twiggy-genie-2aeo.onrender.com/mcp`
+
+The public service may have a slow first response on the Free Render tier
+because the instance can be cold-starting or asleep.
 
 ## Requirements
 
@@ -89,13 +94,31 @@ Set-Location 'C:\Users\khushi.sharma\Desktop\twiggy-genie'
 
 ## Final Verification Results
 
-- Backend: **81 pytest tests passed**.
+- Backend: **81 pytest tests passed, 1 skipped**.
 - Frontend: **11 frontend tests passed**.
 - Frontend: **production build passed**.
-- Evaluation baseline: **13/25 passes**.
-- Targeted rerun: **4/12 passes**.
-- Latest combined: **17/25 passes**, **8 inconclusive**.
+- Evaluation baseline: **13/25 passes (52%)**, 12 inconclusive, zero reported constraint violations.
+- Targeted rerun: **4/12 passes**, 8 inconclusive, zero reported constraint violations.
+- Latest combined: **17/25 passes (68%)**, 8 inconclusive, zero reported constraint violations.
 - Gemini provider HTTP request count: **unknown**.
+- Free Render may cold-start; first live request may take longer.
+
+### Live Public MCP Verification
+
+Use the public app and MCP endpoint. The test-token request creates a fresh
+user and should not print or store the returned token outside your local
+PowerShell session:
+
+```powershell
+$base = 'https://twiggy-genie-2aeo.onrender.com'
+$profile = @{ diet = 'veg'; allergens = @(); city = 'Bengaluru'; budget = 500 } | ConvertTo-Json -Compress
+$token = (Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body $profile).token
+
+npx @modelcontextprotocol/inspector --cli "$base/mcp" --transport http --method tools/call --tool-name view_cart --header "Authorization: Bearer $token"
+```
+
+Do not paste or log `$token`. The MCP endpoint is
+`https://twiggy-genie-2aeo.onrender.com/mcp`.
 
 ## Final Submission Verification (Windows PowerShell)
 
@@ -530,10 +553,9 @@ node --test frontend/tests/sse.test.mjs frontend/tests/explore.test.mjs frontend
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The user reported 51 backend tests passing before frontend work. Hybrid
-REST/MCP integration tests and frontend filter/checkout tests have been
-added; build, frontend tests, backend tests and visual verification have
-not been run in this session because execution requests were skipped.
+The backend suite reports 81 passed and 1 skipped. All 11 frontend tests
+pass, and the production frontend build passes. These counts are final
+verification results; they are not estimates.
 
 ## Phase 5: Live Evaluation
 
@@ -629,8 +651,8 @@ The 12 inconclusive intents group as follows:
 - **Provider errors:** none were recorded in the baseline; all 25 cases had
   `failure: null`.
 
-A rerun was not completed in this session because command execution was
-skipped. The baseline run remains preserved and has not been overwritten.
+The baseline run remains preserved and was not overwritten. The targeted
+rerun also remains separate in `eval-results/full-rerun-12`.
 
 Run only the 12 affected intents into a new directory after the code and
 scoring regressions pass:
@@ -672,6 +694,9 @@ run at least the first 25 original IDs:
 .\.venv\Scripts\python.exe evaluate_genie.py --full --quota-checked --pilot-results eval-results\pilot-rescored\results.json --run-dir eval-results\full-25
 ```
 
-Live pilot reruns, full suite execution, regression execution and any
-provider-cost estimate remain unverified until command execution is enabled.
-No cost is estimated from missing provider pricing or usage.
+The baseline and targeted rerun are recorded, separate runs. The baseline
+used 680,606 input tokens and 2,293 output tokens; the rerun used 505,539
+input tokens and 1,021 output tokens. The latest combined state estimates
+916,846 input tokens, 2,635 output tokens, 89 MCP calls, 92 model invocations,
+36.31532 seconds average latency, and $0.2816413 paid-tier cost. Provider
+HTTP request count remains unknown.
